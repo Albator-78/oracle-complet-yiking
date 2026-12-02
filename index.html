@@ -515,6 +515,23 @@ button:focus-visible,
   background: rgba(255,215,0,.25);
 }
 
+.btn-systemique {
+  color: #fff8e7;
+  border-color: #e6b84c;
+  background:
+    linear-gradient(
+      135deg,
+      rgba(122,0,0,.62),
+      rgba(155,125,46,.52),
+      rgba(15,52,96,.6)
+    );
+}
+
+.btn-systemique:hover {
+  color: #fff;
+  border-color: #FFD700;
+}
+
 .btn-poetique {
   color: #ffe7c2;
   border-color: #d89b72;
@@ -1730,6 +1747,9 @@ const TABLE_URL =
 const TAROT_BAGUA_URL =
   'https://albator-78.github.io/tarot-bagua/';
 
+const SYSTEMIQUE_URL =
+  'https://albator-78.github.io/systemique-tarot-yiking/';
+
 const ATELIER_POETIQUE_URL =
   'https://albator-78.github.io/atelier-poetique/';
 
@@ -1787,6 +1807,58 @@ function lienTarotBagua() {
         String(relatif)
       );
     }
+  }
+
+  return u.toString();
+}
+
+/* =====================================================
+   PASSERELLE VERS LA DÉCOMPOSITION SYSTÉMIQUE
+   ===================================================== */
+
+function lienSystemique() {
+
+  const u =
+    new URL(SYSTEMIQUE_URL);
+
+  const lignes =
+    tousTraits();
+
+  const mutantes =
+    lignesMutantes();
+
+  const relatif =
+    hasChanging()
+      ? hexRelatif()
+      : state.hexNum;
+
+  u.searchParams.set(
+    'hex',
+    String(state.hexNum)
+  );
+
+  u.searchParams.set(
+    'vers',
+    String(relatif)
+  );
+
+  if (lignes.length === 6) {
+    u.searchParams.set(
+      'lignes',
+      lignes
+        .map(
+          trait =>
+            TRAIT_TO_VALEUR[trait]
+        )
+        .join(',')
+    );
+  }
+
+  if (mutantes.length) {
+    u.searchParams.set(
+      'mutantes',
+      mutantes.join(',')
+    );
   }
 
   return u.toString();
@@ -2948,6 +3020,18 @@ function render() {
         Tarot · Ba Gua · Wu Xing
       </a>
 
+      <!-- DÉCOMPOSITION SYSTÉMIQUE -->
+
+      <a
+        class="btn-table btn-systemique"
+        href="${lienSystemique()}"
+        target="_blank"
+        rel="noopener"
+      >
+        📐 Décomposition systémique
+        (Digrammes · Trigrammes · Tarot)
+      </a>
+
       <!-- ATELIER POÉTIQUE -->
 
       <a
@@ -3248,6 +3332,24 @@ function traitsDepuisHex(
     new URLSearchParams(
       location.search
     );
+
+  const lignesParam =
+    q.get('lignes');
+
+  if (lignesParam) {
+    const vals = lignesParam
+      .split(',')
+      .map(v => parseInt(v, 10))
+      .filter(v => VALEUR_TO_TRAIT[v]);
+
+    if (vals.length === 6) {
+      const traits = vals.map(v => VALEUR_TO_TRAIT[v]);
+      state.traits1 = traits.slice(0, 3);
+      state.traits2 = traits.slice(3);
+      state.phase = 'final';
+      return;
+    }
+  }
 
   const n =
     parseInt(
