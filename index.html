@@ -980,6 +980,10 @@ const estMutant = t =>
   t === 'yChang' ||
   t === 'yiChang';
 
+const estYang = t =>
+  t === 'yang' ||
+  t === 'yChang';
+
 /* =====================================================
    MATRICES TAROLOGIQUES
    ===================================================== */
@@ -1516,10 +1520,7 @@ const lignesMutantes = () =>
 function calculerTrigramme(traits) {
 
   const b = t =>
-    (
-      t === 'yang' ||
-      t === 'yChang'
-    )
+    estYang(t)
       ? 1
       : 0;
 
@@ -1738,6 +1739,52 @@ function analyserWuXing(
 }
 
 /* =====================================================
+   CORRESPONDANCE BINAIRE 8 BITS VERS LES 256 ODU IFÁ
+   6 traits Yi Jing (polarité) + 2 bits de mutation (bas / haut)
+   ===================================================== */
+
+function calculerOduDepuisTraits() {
+
+  const lignes = tousTraits();
+
+  if (lignes.length !== 6) {
+    return {
+      droiteBits: '1111',
+      gaucheBits: '1111',
+      mutBas: 0,
+      mutHaut: 0
+    };
+  }
+
+  // 1 = trait simple (I / Yang), 0 = trait double (II / Yin)
+  const b1 = estYang(lignes[0]) ? 1 : 0;
+  const b2 = estYang(lignes[1]) ? 1 : 0;
+  const b3 = estYang(lignes[2]) ? 1 : 0;
+  const b4 = estYang(lignes[3]) ? 1 : 0;
+  const b5 = estYang(lignes[4]) ? 1 : 0;
+  const b6 = estYang(lignes[5]) ? 1 : 0;
+
+  // 7e et 8e lignes : présence d'une mutation dans chaque trigramme
+  const mutBas =
+    state.traits1.some(estMutant) ? 1 : 0;
+
+  const mutHaut =
+    state.traits2.some(estMutant) ? 1 : 0;
+
+  // Jambe droite (1ère) : lignes 1, 2, 3 + mutation trigramme inférieur
+  // Jambe gauche (2e) : lignes 4, 5, 6 + mutation trigramme supérieur
+  const droiteBits = `${b1}${b2}${b3}${mutBas}`;
+  const gaucheBits = `${b4}${b5}${b6}${mutHaut}`;
+
+  return {
+    droiteBits,
+    gaucheBits,
+    mutBas,
+    mutHaut
+  };
+}
+
+/* =====================================================
    LIENS EXTERNES
    ===================================================== */
 
@@ -1812,10 +1859,6 @@ function lienTarotBagua() {
   return u.toString();
 }
 
-/* =====================================================
-   PASSERELLE VERS LA DÉCOMPOSITION SYSTÉMIQUE
-   ===================================================== */
-
 function lienSystemique() {
 
   const u =
@@ -1864,53 +1907,25 @@ function lienSystemique() {
   return u.toString();
 }
 
-/* =====================================================
-   PASSERELLE VERS L'ODU IFÁ (256 ODUS)
-   ===================================================== */
-
-function calculerOduId() {
-
-  const nbMut =
-    lignesMutantes().length;
-
-  let tranche = 0;
-
-  if (
-    nbMut === 1 ||
-    nbMut === 2
-  ) {
-    tranche = 1; // Odu 65 à 128
-  } else if (
-    nbMut === 3 ||
-    nbMut === 4
-  ) {
-    tranche = 2; // Odu 129 à 192
-  } else if (
-    nbMut >= 5
-  ) {
-    tranche = 3; // Odu 193 à 256
-  }
-
-  return (
-    state.hexNum +
-    (tranche * 64)
-  );
-}
-
 function lienIfa() {
 
   const u =
     new URL(IFA_URL);
 
-  const oduId =
-    calculerOduId();
+  const oduData =
+    calculerOduDepuisTraits();
 
   const nbMut =
     lignesMutantes().length;
 
   u.searchParams.set(
-    'odu',
-    String(oduId)
+    'd',
+    oduData.droiteBits
+  );
+
+  u.searchParams.set(
+    'g',
+    oduData.gaucheBits
   );
 
   u.searchParams.set(
@@ -1925,10 +1940,6 @@ function lienIfa() {
 
   return u.toString();
 }
-
-/* =====================================================
-   PASSERELLE VERS L'ATELIER POÉTIQUE
-   ===================================================== */
 
 function lienAtelierPoetique() {
 
@@ -2650,11 +2661,8 @@ function render() {
       tri2
     );
 
-  const nbMut =
-    lignesMutantes().length;
-
-  const oduId =
-    calculerOduId();
+  const oduData =
+    calculerOduDepuisTraits();
 
   /* ---------- MUTATIONS ---------- */
 
@@ -3044,7 +3052,7 @@ function render() {
         du tirage
       </a>
 
-      <!-- ODU IFÁ -->
+      <!-- ODU IFÁ (CORRESPONDANCE BINAIRE 8 BITS) -->
 
       <a
         class="btn-table btn-ifa"
@@ -3052,8 +3060,7 @@ function render() {
         target="_blank"
         rel="noopener"
       >
-        🔮 Odu Ifá n°${oduId}
-        (${nbMut} trait${nbMut > 1 ? 's' : ''} mutable${nbMut > 1 ? 's' : ''})
+        🔮 Odu Ifá (Droite ${oduData.droiteBits} · Gauche ${oduData.gaucheBits})
       </a>
 
       <!-- WENGU -->
